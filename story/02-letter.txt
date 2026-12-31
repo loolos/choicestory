@@ -1,0 +1,50 @@
+// 第二章：演示可选功能——变量、条件和上锁的选项。用不到就不用写。
+@title 第二章 · 清晨
+@sub 变量和上锁选项示例
+@start morning
+@var key=0
+@var tea=0 茶
+@clamp tea 0 2
+@end open 三十年的信 | 盒子里全是船员寄来的明信片。每一张都写着同一句话：谢谢你的灯。
+@end leave 没打开的盒子 | 有些东西，留给下一个来的人吧。
+
+# morning
+@bg room
+@bgm waves
+@show left me_calm
+老周走了，桌上留着一个上锁的铁盒，还有一壶茶。
+@goto desk
+
+# desk
+@menu 要做什么？
+? 打开铁盒 -> open_box [if key==1] [lock 需要：钥匙]
+? 找找抽屉 -> drawer [if key==0]
+? 喝一杯茶 -> tea [if tea<2]
+? 离开灯塔 -> go
+
+# drawer
+@se click
+@set key=1
+@note 得到【钥匙】
+抽屉最里面，有一把磨得发亮的小钥匙。
+@goto desk
+
+# tea
+@set tea+=1
+@if tea==2 -> tea_empty
+茶还是热的。
+@goto desk
+
+# tea_empty
+我[calm]：喝完了。壶底刻着一行字：“钥匙在抽屉里。”
+@goto desk
+
+# open_box
+@se click
+@cg letters
+锁开了。
+@finish open
+
+# go
+你把铁盒放回原处，关上了门。
+@finish leave

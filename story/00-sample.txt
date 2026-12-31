@@ -1,0 +1,137 @@
+// 样例章节：想写新的一章，复制这个文件，改个名字（例如 03-xxx.txt），再改内容。
+// 每个 .txt 就是一章，都会出现在标题页上，玩家可以直接从任意一章开始。
+// 章节按文件名排序，所以用 00、01、02 开头。
+
+// ---------- 开头：这一章的设置 ----------
+@title 样例章节 · 灯塔参观日
+@sub 边玩边看功能，约 3 分钟
+@start welcome
+// 结局：@end 内部名字 标题 | 说明
+@end guide 合格的向导 | 你把灯塔介绍得清清楚楚，老周决定请你来帮忙。
+@end postcard 一张明信片 | 你带走了一张旧明信片，背面写着：欢迎再来。
+@end early 提前离开 | 也没关系。按“上个选择”，随时能回来重新选。
+
+// ---------- 节点：# 名字 ----------
+# welcome
+@bg sea
+@bgm waves
+这是旁白：不写名字的一行，就是旁白。
+@show right zhou_smile
+老周[smile]：欢迎来到灯塔，{name}！我是老周。
+我[calm]：这是对白。方括号里的字，决定用哪张立绘。
+老周[calm]：今天是参观日，想看什么随便选。
+@goto hall
+
+// 大厅：可以反复回来的菜单。看完一处，用 @goto 回到这里。
+# hall
+@bg room
+@show left me_calm
+@show right zhou_calm
+@menu 想先看哪里？
+? 看看画面能怎么变 -> picture
+? 听听声音 -> sound
+? 试试后退和重选 -> undo
+? 参观结束，准备离开 -> leave
+
+// ---------- 画面 ----------
+# picture
+老周[calm]：背景、立绘、全屏图，还有逐帧动画，都能用。
+? 看全屏图 -> pic_cg
+? 看逐帧动画 -> pic_anim
+? 看完了 -> hall
+
+# pic_cg
+// @cg 后面要跟一句文字或选项，玩家才看得到这张图
+@cg letters
+这是全屏图。显示的时候，立绘会自动藏起来。
+@cg off
+用 @cg off 关掉，立绘就回来了。
+@goto picture
+
+# pic_anim
+// flicker 0-3 120：依次显示 flicker0 到 flicker3，每张 120 毫秒
+@cg lamp_off
+灯是灭的。老周按了一下开关……
+@anim flicker 0-3 120
+@se click
+闪了几下。
+@cg lamp_on
+@note 这是提示条，约 2.6 秒后消失
+亮了！
+@cg off
+@goto picture
+
+// ---------- 声音 ----------
+# sound
+老周[calm]：海浪是背景音乐，会一直循环。钟声是音效，只响一次。
+? 敲一下钟 -> snd_bell
+? 让海浪停一会儿 -> snd_off
+? 听够了 -> hall
+
+# snd_bell
+@se bell
+当——
+@goto sound
+
+# snd_off
+@bgm off
+忽然很安静。
+@bgm waves
+海浪声又回来了。
+@goto sound
+
+// ---------- 后退和重选 ----------
+# undo
+老周[smile]：左边还是右边？选错了也不怕。
+? 左边的楼梯 -> undo_left
+? 右边的小门 -> undo_right
+
+# undo_left
+@show left -
+@show right -
+@bg sea
+楼梯通往楼顶，风很大。
+试试按“上个选择”（或 ↑ 键），会回到刚才的左右选择，原来的选项会变成 ✓。
+@goto undo_end
+
+# undo_right
+门后是储藏室，堆满旧书。
+“重选”会列出之前做过的所有选择，可以挑一个回去。
+@goto undo_end
+
+# undo_end
+@bg room
+@show left me_calm
+老周[calm]：★ 是没走过，◐ 是后面还有没看完的，✓ 是全看完了。
+@goto hall
+
+// ---------- 结局 ----------
+# leave
+老周[calm]：这就要走了？
+? 我也想当向导 -> quiz
+? 能带点纪念品吗？ -> gift
+? 对，再见 -> bye
+? 再逛逛 -> hall
+
+# quiz
+老周[smile]：那考考你：雾太大、灯又坏了的时候，靠什么给船引路？
+? 靠敲钟 -> quiz_ok
+? 靠大声喊 -> quiz_no
+
+# quiz_no
+老周[worry]：……嗓子会先坏掉的。再想想？
+@goto quiz
+
+# quiz_ok
+@se bell
+老周[smile]：没错！明天就来上班吧。
+@finish guide
+
+# gift
+@cg letters
+老周从盒子里抽出一张旧明信片，递给你。
+@finish postcard
+
+# bye
+你挥挥手，沿着石阶走了下去。
+@finish early

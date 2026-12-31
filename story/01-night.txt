@@ -1,0 +1,104 @@
+// 第一章：只用选项和节点，不用变量。大多数故事这样写就够了。
+@title 第一章 · 起雾
+@sub 纯选项示例
+@start arrive
+@end home 灯亮了 | 船平安进了港。老周把钥匙留给了你。
+@end fog 雾里的钟声 | 灯没有亮，但钟声把船带了回来。
+@end sleep 睡过头了 | 醒来时天已经亮了，什么都没发生。大概吧。
+
+# arrive
+@bg sea
+@bgm waves
+傍晚，你爬上了礁石上的旧灯塔。
+@show right zhou_calm
+老周[calm]：来得正好，{name}。今晚起雾，有一条船要进港。
+我[calm]：灯呢？
+老周[worry]：坏了。所以才叫你来。
+@goto hub
+
+# hub
+@bg room
+@show left me_calm
+@show right zhou_calm
+? 去看看那盏灯 -> lamp
+? 问问老周从前的事 -> talk
+? 到窗边看海 -> window
+? 太累了，先睡一会儿 -> nap
+
+# lamp
+@show right -
+@cg lamp_off
+@se click
+灯芯是好的，可开关按下去没有反应。
+? 检查电线 -> wire
+? 敲一敲灯罩 -> knock
+? 先回去 -> lamp_leave
+
+# knock
+@anim flicker 0-3 120
+@se click
+灯闪了几下，又灭了。至少说明它还活着。
+@goto lamp
+
+# wire
+@cg wire
+有一根线松了，旁边还放着一卷旧胶布。
+? 把线接好 -> light
+? 不敢碰，先回去 -> lamp_leave
+
+# lamp_leave
+@cg off
+@goto hub
+
+# light
+@anim flicker 0-3 120
+@se bell
+@note 灯亮了
+@cg lamp_on
+光柱扫过海面，雾里传来一声汽笛。
+@finish home
+
+# talk
+老周[calm]：我在这儿守了三十年。明天，这里就关了。
+? 你舍得吗？ -> talk_sad
+? 那以后谁来看灯？ -> talk_bell
+
+# talk_sad
+老周[worry]：舍不得有什么用。灯总要有人关最后一次。
+@goto hub
+
+# talk_bell
+老周[smile]：以前没有灯的时候，靠的是楼顶那口钟。
+? 去楼顶敲钟 -> bell
+? 记在心里，先不去 -> hub
+
+# bell
+@show left -
+@show right -
+@bg sea
+@se bell
+你拉动绳子。一下，两下，三下。
+@se bell
+雾里有人用汽笛回应了你。
+@finish fog
+
+# window
+@show right -
+@bg sea
+海面什么也看不见，只有浪声。
+@goto hub
+
+# nap
+@show right -
+@bg black
+@bgm off
+你靠着墙闭上眼睛……
+? 不行，得起来 -> nap_up
+? 再睡五分钟 -> nap_end
+
+# nap_up
+@bgm waves
+@goto hub
+
+# nap_end
+@finish sleep

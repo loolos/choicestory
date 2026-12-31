@@ -1,0 +1,138 @@
+# Choice Story Engine
+
+选项式剧情游戏的小框架：玩家看图、读对白、点选项，走到故事的不同节点。
+
+**▶ [在线试玩样例](https://loolos.github.io/choicestory/)** · 打开后选“样例章节”，剧本是 [story/00-sample.txt](story/00-sample.txt)
+
+- 剧本是纯文本，不用写代码
+- 可以有多个章节，都列在标题页上，从哪一章开始都行
+- 没有依赖，双击 `index.html` 就能玩，也能直接放到 GitHub Pages
+- 自带测试，保证每个节点、每个选项都走得到
+
+## 玩家能用的功能
+
+| 功能 | 说明 |
+|---|---|
+| 存档 | 6 个手动档，加自动存档。剧本改了，旧存档仍能读，会退回所在节点的开头 |
+| ◀ 后退 | 退一句（← 键） |
+| ⏪ 上个选择 | 退回上一次做选择的地方重新选（↑ 键），可以连续退，到了结局也能用 |
+| ↶ 重选 | 列出之前所有的选择，挑一个回去 |
+| ★ ◐ ✓ | 选项的标记：没走过 / 走过但后面还有没到过的 / 后面全走完了 |
+| 其他 | 打字速度、自动播放、跳过已读、对白回看、隐藏界面看图、结局和节点进度、手机可玩 |
+
+快捷键：空格 / 回车 下一句，1–9 选选项，← 后退，↑ 上个选择，H 隐藏界面，L 回看。
+
+## 快速开始
+
+需要 Python 3.9 以上，只在编译时用到，玩的人不需要。
+
+```
+python tools/build.py     编译剧本
+python tools/reach.py     检查每个节点都走得到
+```
+
+然后双击 `index.html`。自带三个示例章节：
+
+| 文件 | 内容 |
+|---|---|
+| `story/00-sample.txt` | 样例章节，边玩边介绍每个功能，注释最全，**写新章节时复制它来改** |
+| `story/01-night.txt` | 一个只用选项的小故事 |
+| `story/02-letter.txt` | 演示变量和上锁的选项 |
+
+## 写自己的故事
+
+1. 删掉 `story/` 里的 `.txt` 和 `assets/` 里的示例素材。
+2. 改 `story/config.json`：
+
+   ```json
+   {
+     "id": "my-story",
+     "title": "我的故事",
+     "sub": "标题下面的小字",
+     "player": "我",
+     "askName": true,
+     "speakers": {
+       "我":   { "side": "left",  "sprite": "me" },
+       "小雨": { "side": "right", "sprite": "yu" }
+     }
+   }
+   ```
+
+   `id` 是存档的名字，发布后不要改，改了玩家的存档就读不到了。`player` 是主角在剧本里的称呼，`askName` 为 `true` 时玩家可以自己起名。
+
+3. 在 `story/` 里新建 `01-xxx.txt`，一个文件是一章，按文件名排序。每章都会自动出现在标题页上，互相独立，不需要先玩完前一章：
+
+   ```
+   @title 第一章
+   @end good 好结局 | 你们一起回家了。
+
+   # start
+   放学了，外面在下雨。
+   小雨[smile]：要不要一起走？
+   ? 好啊 -> together
+   ? 我再等等 -> wait
+
+   # together
+   @finish good
+
+   # wait
+   雨越下越大。
+   @goto start
+   ```
+
+4. 把图片和声音放进 `assets/`，文件名就是剧本里用的名字：
+
+   | 文件夹 | 放什么 | 剧本里怎么用 |
+   |---|---|---|
+   | `assets/bg/` | 背景 | `@bg 名字` |
+   | `assets/sprite/` | 立绘，命名为 `前缀_表情` | `小雨[smile]：…` 用的是 `yu_smile` |
+   | `assets/cg/` | 全屏图 | `@cg 名字` |
+   | `assets/audio/` | 音乐和音效 | `@bgm 名字`、`@se 名字` |
+
+   图片支持 webp、png、jpg、svg、gif；声音支持 mp3、ogg、wav、m4a。
+
+5. 边写边试用 `python tools/build.py --draft`，缺素材也能编译；写完用不带 `--draft` 的正式编译，再跑 `reach.py`。
+
+完整语法见 [docs/script.md](docs/script.md)。
+
+## 文件
+
+```
+index.html            页面
+engine/story.js       引擎
+engine/story.css      样式，换配色改最上面几个变量
+story/                剧本和设置（你写的）
+assets/               图片和声音（你放的）
+data/story.js         编译结果，不要手改，但要一起提交到仓库
+tools/build.py        编译和检查剧本
+tools/reach.py        节点可达测试
+tools/browser_test.py 真浏览器测试，改过引擎后跑
+docs/                 剧本语法、数据格式和接口
+```
+
+## 测试
+
+**`reach.py`** 从开头把能选的都选一遍，给每个节点和选项找一条真实路线，还会查卡死、死循环和走不到结局的地方。想知道怎么走到某个节点：
+
+```
+python tools/reach.py 01-night --path light
+```
+
+**`browser_test.py`** 在真的 Chrome 里把这些路线走一遍，每个选项点完都退回来核对。需要先 `pip install playwright`，并装有 Chrome：
+
+```
+python tools/reach.py --json paths.json
+python tools/browser_test.py paths.json
+```
+
+两个测试都只看结构，不看文字和图片。
+
+## 发布
+
+整个文件夹都是静态文件，放到任何网页空间都行。用 GitHub Pages：推送到仓库后，在 Settings → Pages 里选分支和根目录。记得先编译，并提交 `data/story.js`。
+
+## 现在没有的
+
+- 存档只在玩家自己的浏览器里，不会同步到别的设备。
+- 变量不会从一章带到下一章。
+- 没有离线安装（PWA）。

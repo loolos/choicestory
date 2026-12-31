@@ -1,0 +1,11 @@
+{
+  "id": "lighthouse-demo",
+  "title": "灯塔故事集",
+  "sub": "Choice Story Engine 示例故事",
+  "player": "我",
+  "askName": true,
+  "speakers": {
+    "我": { "side": "left", "sprite": "me" },
+    "老周": { "side": "right", "sprite": "zhou" }
+  }
+}
