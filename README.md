@@ -129,7 +129,9 @@ python tools/browser_test.py paths.json
 
 ## 发布
 
-整个文件夹都是静态文件，放到任何网页空间都行。用 GitHub Pages：推送到仓库后，在 Settings → Pages 里选分支和根目录。记得先编译，并提交 `data/story.js`。
+整个文件夹都是静态文件，放到任何网页空间都行。
+
+用 GitHub Pages：在仓库的 Settings → Pages 里，把 Source 选成 GitHub Actions。之后每次推送到 `main`，`.github/workflows/pages.yml` 会自动编译剧本、跑节点测试，通过后发布；没通过就不发布，网页保持原样。
 
 ## 现在没有的
 
