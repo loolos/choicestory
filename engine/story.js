@@ -326,7 +326,14 @@ function mount(root, story, options = {}) {
       };
       box.append(b);
     });
-    box.hidden = false; autosave();
+    box.hidden = false; box.scrollTop = 0; edges(); autosave();
+  }
+  /* 选项放不下时菜单可以上下滚动：标出哪一边还有没露出来的选项 */
+  function edges() {
+    const b = $("menu"), rest = b.scrollHeight - b.clientHeight;
+    b.classList.toggle("scroll", rest > 1);
+    b.classList.toggle("up", rest > 1 && b.scrollTop > 1);
+    b.classList.toggle("down", rest > 1 && b.scrollTop < rest - 1);
   }
   function finish(id) {
     const e = F.ends[id], got = load(K.ends, {});
@@ -553,6 +560,28 @@ function mount(root, story, options = {}) {
   $("player").value = load(K.name, ""); $("player").placeholder = story.player || "";
   $("player").oninput = () => store(K.name, $("player").value.trim());
   $("stage").onclick = click; $("dlg").onclick = click;
+  // 选项太多时上下拖动。手机和滚轮用浏览器自带的滚动，这里只补上鼠标按住拖；拖过之后松手不算点选项
+  let drag = null, dragged = false;
+  $("menu").addEventListener("scroll", edges);
+  $("menu").addEventListener("pointerdown", e => {
+    dragged = false;
+    const b = $("menu"), x = e.clientX - b.getBoundingClientRect().left;
+    if (e.pointerType === "mouse" && e.button === 0 && b.classList.contains("scroll") && x < b.clientWidth) drag = { y: e.clientY, top: b.scrollTop };
+  });
+  document.addEventListener("pointermove", e => {
+    if (!drag) return;
+    if (!(e.buttons & 1)) return drop();
+    const d = e.clientY - drag.y;
+    if (!dragged && Math.abs(d) < 6) return;
+    dragged = true; $("menu").classList.add("drag"); $("menu").scrollTop = drag.top - d;
+  });
+  const drop = () => { if (!drag) return; drag = null; $("menu").classList.remove("drag"); setTimeout(() => { dragged = false; }, 0); };
+  document.addEventListener("pointerup", drop); document.addEventListener("pointercancel", drop);
+  $("menu").addEventListener("click", e => { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+  if (window.ResizeObserver) {      // 顶栏在手机上会折成几行，菜单最高只到顶栏下面
+    const ro = new ResizeObserver(() => { $("view").style.setProperty("--top", $("top").offsetHeight + "px"); edges(); });
+    ro.observe($("top")); ro.observe($("menu")); ro.observe($("dlg"));
+  }
   $("auto").onclick = () => { opt.auto = !opt.auto; syncOpt(); clearTimeout(tAuto); if (opt.auto && !typing && !menuOn) tAuto = setTimeout(next, 700); };
   $("skip").onclick = () => { if (menuOn) return; setSkip(!skip); if (skip) { stopTimers(); next(); } };
   $("speed").onchange = e => { opt.speed = e.target.value; syncOpt(); };
