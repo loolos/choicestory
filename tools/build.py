@@ -2,8 +2,9 @@
 """把 story/*.txt 编译成 data/story.js，并检查剧本错误。语法见 docs/script.md。
 
   python tools/build.py            正式编译：有任何错误都不生成
-  python tools/build.py --draft    草稿编译：缺素材只提示，方便边写边试玩"""
-import hashlib, io, json, os, re, sys
+  python tools/build.py --draft    草稿编译：缺素材只提示，方便边写边试玩
+  python tools/build.py --site 目录   正式编译，并把要发布的文件整理到这个目录（必须不存在或为空）"""
+import hashlib, io, json, os, re, shutil, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KINDS = {"bg": (".webp", ".png", ".jpg", ".jpeg", ".svg", ".gif"), "audio": (".mp3", ".ogg", ".wav", ".m4a")}
 KINDS["sprite"] = KINDS["cg"] = KINDS["bg"]
@@ -162,6 +163,38 @@ def gallery(chapters, conf, files):
         for p in P.values(): p["open"] = True
     return list(P.values())
 
+def listing(base, paths):
+    """发布清单：每个文件的指纹和大小，给离线下载和检查更新用"""
+    files = {}
+    for p in sorted(paths):
+        b = open(os.path.join(base, *p.split("/")), "rb").read(); files[p] = [hashlib.sha256(b).hexdigest()[:16], len(b)]
+    # 版本号只看内容；index.html 里会写进版本号，所以不算它
+    ver = hashlib.sha256(json.dumps({k: v[0] for k, v in files.items() if k != "index.html"}).encode()).hexdigest()[:8]
+    return ver, files
+
+def publish(conf, files, site):
+    write = lambda p, s: open(p, "w", encoding="utf-8", newline="\n").write(s)
+    icons = [n for n in (192, 512) if os.path.isfile(os.path.join(ROOT, "icons", "icon-%d.png" % n))]
+    write(os.path.join(ROOT, "manifest.json"), json.dumps({"name": conf.get("title", ""), "short_name": conf.get("title", ""), "id": "./", "start_url": "./", "scope": "./",
+        "display": "standalone", "background_color": "#10101c", "theme_color": "#10101c",
+        "icons": [{"src": "icons/icon-%d.png" % n, "sizes": "%dx%d" % (n, n), "type": "image/png"} for n in icons]}, ensure_ascii=False, indent=2) + "\n")
+    paths = {"index.html", "data/story.js", "manifest.json"} | set(files.values())
+    for d in ("engine", "icons"):
+        if os.path.isdir(os.path.join(ROOT, d)): paths |= {d + "/" + f for f in os.listdir(os.path.join(ROOT, d)) if not f.startswith(".")}
+    base = ROOT
+    if site:
+        base = os.path.abspath(site)
+        if os.path.isdir(base) and os.listdir(base): print("目录不是空的，没有整理：" + base); return 1
+        for p in paths | {"sw.js"}:
+            to = os.path.join(base, *p.split("/")); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copyfile(os.path.join(ROOT, *p.split("/")), to)
+        # 给引擎和剧本的地址加版本号，更新后浏览器不会继续用缓存里的旧文件
+        ver, _ = listing(base, paths); h = open(os.path.join(base, "index.html"), encoding="utf-8").read()
+        h = re.sub(r'((?:src|href)="(?:engine|data)/[\w./-]+)"', r'\1?v=%s"' % ver, h).replace("</title>", '</title>\n<meta name="story-version" content="%s">' % ver, 1)
+        write(os.path.join(base, "index.html"), h)
+    ver, got = listing(base, paths)
+    write(os.path.join(base, "data", "files.json"), json.dumps({"version": ver, "files": got}, indent=0) + "\n")
+    print("版本 %s，离线文件 %d 个，共 %.1f MB%s" % (ver, len(got), sum(v[1] for v in got.values()) / 1e6, "，已整理到 " + site if site else "")); return 0
+
 def main():
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
     src, draft = os.path.join(ROOT, "story"), "--draft" in sys.argv
@@ -192,5 +225,6 @@ def main():
     for F in chapters:
         n = [o for ops in F["nodes"].values() for o in ops]
         print("%s %s：节点 %d，文字 %d 句，选项 %d 个，结局 %d 个" % (F["id"], F["title"], len(F["nodes"]), sum(o[0] == "say" for o in n), sum(len(o[2]) for o in n if o[0] == "menu"), len(F["ends"])))
-    print("CG 图库 %d 项，素材 %d 个。OK" % (len(pics), len(files))); return 0
+    print("CG 图库 %d 项，素材 %d 个。OK" % (len(pics), len(files)))
+    return publish(conf, files, sys.argv[sys.argv.index("--site") + 1] if "--site" in sys.argv else None)
 if __name__ == "__main__": sys.exit(main())

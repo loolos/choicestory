@@ -603,6 +603,7 @@ function mount(root, story, options = {}) {
     reached: (id, label) => nodes.has(id + "#" + label),
     progress: id => progress(CHAPTERS.find(f => f.id === id)),
     mark: (id, label, to) => mark(CHAPTERS.find(f => f.id === id), label, to),
+    home: $("home").firstElementChild,                  // 标题页的卡片，可以往里加按钮
     gallery: () => PICS.map(p => ({ id: p.id, title: p.title, unlocked: isOpen(p) })),
     debug: { visit: ks => ks.forEach(k => nodes.add(k)), forget: () => nodes.clear() },   // 只给测试用
   };

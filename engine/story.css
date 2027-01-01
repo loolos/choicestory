@@ -22,6 +22,13 @@
 .se-home-name{ display:flex; align-items:center; gap:10px; margin-bottom:14px; font-size:14px; color:var(--dim); }
 .se-player{ flex:1; font:inherit; font-size:16px; padding:8px 10px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:4px; }
 
+/* 离线下载和更新 */
+.se-offline{ margin-top:16px; padding-top:16px; border-top:1px solid var(--line); }
+.se-offline .se-row:disabled{ opacity:1; color:var(--dim); background:transparent; }
+.se-offline[data-state="update"] .se-row, .se-offline[data-state="pageNew"] .se-row{ border-color:var(--gold); color:var(--gold); }
+.se-offline-bar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; } .se-offline-bar span{ margin-left:auto; font-size:12px; color:var(--dim); }
+.se-btn:disabled{ opacity:.45; cursor:default; }
+
 /* CG 鉴赏 */
 .se-gallery{ position:absolute; inset:0; display:flex; flex-direction:column; background:var(--bg); }
 .se-gal-top{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 14px; padding-top:max(10px, env(safe-area-inset-top)); border-bottom:1px solid var(--line); }

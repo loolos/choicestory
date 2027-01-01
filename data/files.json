@@ -1,0 +1,109 @@
+{
+"version": "b3b4b35c",
+"files": {
+"assets/audio/bell.wav": [
+"a2b04caf793a351b",
+49910
+],
+"assets/audio/click.wav": [
+"36e59e37bb66c629",
+8456
+],
+"assets/audio/waves.wav": [
+"3a59506b09a33cb3",
+182210
+],
+"assets/bg/room.svg": [
+"9c89f29529fc78db",
+8524
+],
+"assets/bg/sea.svg": [
+"b5bb8be473889a3d",
+8766
+],
+"assets/cg/flicker0.svg": [
+"c6f96ee4ef0a73ec",
+8373
+],
+"assets/cg/flicker1.svg": [
+"154c310005fca473",
+8290
+],
+"assets/cg/flicker2.svg": [
+"b6b2032d66cbac3d",
+8373
+],
+"assets/cg/flicker3.svg": [
+"c8acb3cf00eeb84e",
+8373
+],
+"assets/cg/lamp_off.svg": [
+"d1f66f8fa87671b0",
+8290
+],
+"assets/cg/lamp_on.svg": [
+"dfc5e8d2a7a2f772",
+8373
+],
+"assets/cg/letters.svg": [
+"f14bad92a59b7d4e",
+9176
+],
+"assets/cg/wire.svg": [
+"1054c4ce749452eb",
+8341
+],
+"assets/sprite/me_calm.svg": [
+"65d667229d0afce4",
+8422
+],
+"assets/sprite/zhou_calm.svg": [
+"81040f06e00900da",
+8526
+],
+"assets/sprite/zhou_smile.svg": [
+"98e1b148d2163994",
+8534
+],
+"assets/sprite/zhou_worry.svg": [
+"74887eb0ae5eb782",
+8540
+],
+"data/story.js": [
+"ccdaa767712529a7",
+10333
+],
+"engine/offline.js": [
+"1bb05754a89a811b",
+9746
+],
+"engine/story.css": [
+"475da99ca7322d1c",
+12161
+],
+"engine/story.js": [
+"9101599855b32e66",
+34477
+],
+"icons/icon-180.png": [
+"6d7e57d34d8871c0",
+7384
+],
+"icons/icon-192.png": [
+"30fc374f9cc0969c",
+7786
+],
+"icons/icon-512.png": [
+"a8297752d95f3a3c",
+16204
+],
+"index.html": [
+"f3b30ab835a40e76",
+868
+],
+"manifest.json": [
+"dd75c0c4a15272f8",
+424
+]
+}
+}
