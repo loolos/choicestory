@@ -4,6 +4,10 @@
 
 **▶ [在线试玩样例](https://loolos.github.io/choicestory/)** · 打开后选“样例章节”，剧本是 [story/00-sample.txt](story/00-sample.txt)
 
+**📖 [开发教程](docs/guide.md)** · 第一次用从这里开始：从准备、写剧本、加图片到发布，一步步做出自己的剧情游戏
+
+其他文档：[剧本语法](docs/script.md) · [数据格式和接口](docs/data-format.md)
+
 - 剧本是纯文本，不用写代码
 - 可以有多个章节，都列在标题页上，从哪一章开始都行
 - 没有依赖，双击 `index.html` 就能玩，也能直接放到 GitHub Pages
@@ -42,6 +46,8 @@ python tools/reach.py     检查每个节点都走得到
 | `story/02-letter.txt` | 演示变量和上锁的选项 |
 
 ## 写自己的故事
+
+这里是简要步骤，详细做法见 [开发教程](docs/guide.md)。
 
 1. 删掉 `story/` 里的 `.txt` 和 `assets/` 里的示例素材。
 2. 改 `story/config.json`：
@@ -135,7 +141,7 @@ data/                 编译结果，不要手改，但要一起提交到仓库
 tools/build.py        编译和检查剧本
 tools/reach.py        节点可达测试
 tools/browser_test.py 真浏览器测试，改过引擎后跑
-docs/                 剧本语法、数据格式和接口
+docs/                 开发教程、剧本语法、数据格式和接口
 ```
 
 ## 测试
