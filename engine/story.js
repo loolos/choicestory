@@ -22,6 +22,9 @@ const TEXT = {
   loadTitle: "读取存档", loadInfo: "手动存档共 {0} 格", saveTitle: "保存进度",
   saveTo: "存到 {0} 号档", loadFrom: "读取 {0} 号档", empty: "空", overwrite: "再点一次，覆盖 {0} 号档",
   saved: "已保存到 {0} 号档", saveFail: "保存失败：浏览器存储空间不足", history: "对白回看", colon: "：",
+  gallery: "✦ CG 鉴赏", galleryInfo: "已解锁 {0} / {1}", galleryBack: "◀ 返回", galleryAll: "全部章节", galleryChapter: "按章节筛选",
+  galleryExtra: "其他", gallerySize: "缩略图大小", locked: "未解锁", lockedTip: "在故事里看到这张图后解锁", frames: "{0} 帧",
+  play: "▶ 播放", pause: "⏸ 暂停", framePrev: "‹ 上一帧", frameNext: "下一帧 ›", picPrev: "上一张（←）", picNext: "下一张（→）",
   fresh: "还没走过", half: "走过，但后面还有没到过的", done: "这条路后面全走完了",
 };
 const PAGE = `
@@ -55,6 +58,19 @@ const PAGE = `
     <button class="se-btn se-end-again" data-t="endAgain"></button><button class="se-btn se-end-exit" data-t="endExit"></button>
   </div></div>
 </section>
+<section class="se-gallery" hidden>
+  <header class="se-gal-top"><button class="se-btn se-gal-back" data-t="galleryBack"></button><span class="se-gal-count"></span><span class="se-space"></span>
+    <select class="se-speed se-gal-chapter" data-label="galleryChapter"></select>
+    <input class="se-gal-size" type="range" min="110" max="340" step="10" data-label="gallerySize" data-tip="gallerySize"></header>
+  <div class="se-gal-grid"></div>
+  <div class="se-gal-view" hidden>
+    <img class="se-gal-img" alt="">
+    <button class="se-gal-nav se-gal-prev" data-tip="picPrev" data-label="picPrev">‹</button><button class="se-gal-nav se-gal-next" data-tip="picNext" data-label="picNext">›</button>
+    <button class="se-btn se-gal-close" data-t="close"></button>
+    <div class="se-gal-bar"><span class="se-gal-title"></span>
+      <span class="se-gal-frames"><button class="se-btn se-gal-fprev" data-t="framePrev"></button><button class="se-btn se-gal-play"></button><button class="se-btn se-gal-fnext" data-t="frameNext"></button><span class="se-gal-frame"></span></span></div>
+  </div>
+</section>
 <div class="se-panel" hidden><div class="se-card">
   <header><span class="se-panel-title"></span><button class="se-btn se-panel-close" data-t="close"></button></header>
   <div class="se-panel-body"></div>
@@ -72,7 +88,7 @@ function mount(root, story, options = {}) {
   root.querySelectorAll("[data-label]").forEach(e => e.setAttribute("aria-label", T(e.dataset.label)));
 
   // 每个故事用自己的存储名，同一网站放几个故事也不会串档
-  const K = {}; ["saves", "read", "ends", "nodes", "opt", "trail", "slots", "name"].forEach(k => { K[k] = "story:" + story.id + ":" + k; });
+  const K = {}; ["saves", "read", "ends", "nodes", "opt", "trail", "slots", "name", "cgs"].forEach(k => { K[k] = "story:" + story.id + ":" + k; });
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -140,7 +156,7 @@ function mount(root, story, options = {}) {
     return "done";
   }
   const progress = f => { const all = Object.keys(f.nodes); return [all.filter(l => reached(f, l)).length, all.length]; };
-  const opt = Object.assign({ speed: "mid", auto: false }, load(K.opt, {}));
+  const opt = Object.assign({ speed: "mid", auto: false, thumb: 200 }, load(K.opt, {}));
 
   const test = (c, vars) => (c || []).every(([v, o, n]) => {
     const x = (vars || st.vars)[v];
@@ -177,8 +193,9 @@ function mount(root, story, options = {}) {
   }
   /* 逐帧动画：播完停在最后一帧（loop 则循环）。存档和后退只记最后一帧。 */
   let tAnim = 0;
+  let showing = null;       // 画面上这张图（或这段动画）在图库里的名字
   function setAnim(frames, ms, loop) {
-    setCg(frames[frames.length - 1]);
+    setCg(frames[frames.length - 1]); showing = picId(frames);
     if (skip) return;
     const pre = frames.map(f => { const i = new Image(); setImg(i, file("cg", f)); return i; });
     let i = 0;
@@ -191,7 +208,7 @@ function mount(root, story, options = {}) {
   }
   function setCg(c, pan) {
     clearTimeout(tAnim);
-    st.cg = c; st.pan = !!pan;
+    st.cg = c; st.pan = !!pan; showing = c;
     const im = $("cg"), box = $("cgbox");
     box.classList.toggle("on", !!c); box.classList.toggle("pan", !!(c && pan));
     $("view").classList.toggle("has-cg", !!c);
@@ -315,7 +332,7 @@ function mount(root, story, options = {}) {
     (got[F.id] = got[F.id] || {})[id] = clone(st.vars);
     store(K.ends, got);
     const saves = load(K.saves, {}); delete saves[AUTO]; store(K.saves, saves);
-    setSkip(false);
+    setSkip(false); unlock();
     $("end-title").textContent = T("ending", e[0]);
     $("end-sub").textContent = e[1];
     $("end-count").textContent = T("endCount", Object.keys(got[F.id]).length, Object.keys(F.ends).length, ...progress(F));
@@ -324,6 +341,7 @@ function mount(root, story, options = {}) {
 
   /* ---------- 后退 ---------- */
   function step(who) {
+    unlock();
     steps.push({ st: clone(st), entry: clone(entry), who, text: menuOn ? $("text").textContent : full, log: log.length });
     if (steps.length > 600) steps.splice(0, 200);
     syncBack();
@@ -439,7 +457,65 @@ function mount(root, story, options = {}) {
       if (list.length) row(b, T("toChoice"), T("toChoiceInfo", f.title, list.length), () => choices(f, list));
     });
     row(b, T("loadTitle"), T("loadInfo", SLOTS), () => slots(false));
+    if (PICS.length) row(b, T("gallery"), T("galleryInfo", PICS.filter(isOpen).length, PICS.length), openGallery);
   }
+
+  /* ---------- CG 鉴赏 ----------
+   * 列表由 build.py 从剧本里收集（story.gallery）。玩家真的看到过（停下来读文字或选项时还在画面上）才解锁。 */
+  const PICS = story.gallery || [], picIds = new Set(PICS.map(p => p.id)), seenPics = new Set(load(K.cgs, []));
+  const picId = frames => frames[0] + "~" + frames[frames.length - 1];
+  const isOpen = p => p.open || seenPics.has(p.id);
+  function unlock() {
+    if (showing && picIds.has(showing) && !seenPics.has(showing)) { seenPics.add(showing); store(K.cgs, [...seenPics]); }
+  }
+  let shown = [], at = 0, frame = 0, playing = false, tGal = 0;      // shown：筛选后已解锁的图
+  function openGallery() {
+    const sel = $("gal-chapter"), used = CHAPTERS.filter(f => PICS.some(p => p.chapters.includes(f.id)));
+    sel.innerHTML = ""; sel.append(new Option(T("galleryAll"), ""));
+    used.forEach(f => sel.append(new Option(f.title, f.id)));
+    if (PICS.some(p => !p.chapters.length)) sel.append(new Option(T("galleryExtra"), "*"));
+    sel.hidden = sel.options.length < 3;
+    $("gal-size").value = opt.thumb;
+    $("home").hidden = true; $("gallery").hidden = false; grid();
+  }
+  function grid() {
+    const want = $("gal-chapter").value, box = $("gal-grid");
+    const list = PICS.filter(p => !want || (want === "*" ? !p.chapters.length : p.chapters.includes(want)));
+    shown = list.filter(isOpen);
+    $("gal-count").textContent = T("galleryInfo", shown.length, list.length);
+    box.style.setProperty("--thumb", opt.thumb + "px"); box.innerHTML = "";
+    list.forEach(p => {
+      const b = document.createElement("button"), ok = isOpen(p); b.className = "se-gal-item" + (ok ? "" : " locked"); b.disabled = !ok;
+      b.dataset.id = p.id;
+      if (ok) {
+        const im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; setImg(im, file("cg", p.frames[p.frames.length - 1])); b.append(im);
+        if (p.frames.length > 1) { const n = document.createElement("i"); n.textContent = "▶ " + T("frames", p.frames.length); b.append(n); }
+      } else { const q = document.createElement("span"); q.textContent = "?"; b.append(q); b.title = T("lockedTip"); }
+      const t = document.createElement("small"); t.textContent = ok ? p.title : T("locked"); b.append(t);
+      b.onclick = () => view(shown.indexOf(p));
+      box.append(b);
+    });
+  }
+  function view(i) {
+    at = (i + shown.length) % shown.length; frame = 0;
+    const p = shown[at], many = p.frames.length > 1;
+    $("gal-view").hidden = false; $("gal-view").classList.remove("bare");
+    $("gal-title").textContent = p.title + "　" + (at + 1) + " / " + shown.length;
+    $("gal-frames").hidden = !many; $("gal-prev").hidden = $("gal-next").hidden = shown.length < 2;
+    play(many); if (!many) paint();
+  }
+  function paint() {
+    const p = shown[at]; setImg($("gal-img"), file("cg", p.frames[frame]));
+    $("gal-frame").textContent = (frame + 1) + " / " + p.frames.length;
+  }
+  function play(on) {          // 图库里的动画一律循环，方便细看
+    clearTimeout(tGal); playing = on; $("gal-play").textContent = T(on ? "pause" : "play");
+    if (!on) return;
+    (function tick() { paint(); tGal = setTimeout(() => { frame = (frame + 1) % shown[at].frames.length; tick(); }, shown[at].ms || 90); })();
+  }
+  function stepFrame(d) { const n = shown[at].frames.length; if (n < 2) return; play(false); frame = (frame + d + n) % n; paint(); }
+  function closeView() { clearTimeout(tGal); playing = false; $("gal-view").hidden = true; }
+  function closeGallery() { closeView(); $("gallery").hidden = true; home(); $("home").hidden = false; }
   function slots(saving) {
     panel(T(saving ? "saveTitle" : "loadTitle"), b => {
       const s = load(K.saves, {});
@@ -492,8 +568,25 @@ function mount(root, story, options = {}) {
   $("panel").onclick = e => { if (e.target === $("panel")) closePanel(); };
   $("end-again").onclick = () => start(F);
   $("end-exit").onclick = exit;
+  $("gal-back").onclick = closeGallery; $("gal-chapter").onchange = grid;
+  $("gal-size").oninput = () => { opt.thumb = +$("gal-size").value; store(K.opt, opt); $("gal-grid").style.setProperty("--thumb", opt.thumb + "px"); };
+  $("gal-close").onclick = closeView; $("gal-prev").onclick = () => view(at - 1); $("gal-next").onclick = () => view(at + 1);
+  $("gal-play").onclick = () => play(!playing); $("gal-fprev").onclick = () => stepFrame(-1); $("gal-fnext").onclick = () => stepFrame(1);
+  let touchX = null, swiped = false;      // 手机上左右滑动换图；点图片隐藏 / 显示按钮
+  $("gal-view").ontouchstart = e => { touchX = e.touches.length === 1 ? e.touches[0].clientX : null; swiped = false; };
+  $("gal-view").ontouchend = e => {
+    const d = touchX === null ? 0 : e.changedTouches[0].clientX - touchX; touchX = null;
+    if (Math.abs(d) > 50 && shown.length > 1) { swiped = true; view(at + (d < 0 ? 1 : -1)); }
+  };
+  $("gal-img").onclick = () => { if (!swiped) $("gal-view").classList.toggle("bare"); swiped = false; };
   if (options.keyboard !== false) document.addEventListener("keydown", e => {
     if (!$("panel").hidden) { if (e.key === "Escape") closePanel(); return; }
+    if (!$("gal-view").hidden) {
+      const act = { Escape: closeView, ArrowLeft: () => view(at - 1), ArrowRight: () => view(at + 1), " ": () => { if (shown[at].frames.length > 1) play(!playing); }, ",": () => stepFrame(-1), ".": () => stepFrame(1) }[e.key];
+      if (act) { e.preventDefault(); act(); }
+      return;
+    }
+    if (!$("gallery").hidden) { if (e.key === "Escape") closeGallery(); return; }
     if (!open || /^(INPUT|SELECT)$/.test(e.target.tagName)) return;
     if (menuOn && /^[1-9]$/.test(e.key) && picks[e.key - 1]) { e.preventDefault(); picks[e.key - 1].click(); }
     else if ((e.key === " " || e.key === "Enter") && !menuOn && $("end").hidden) { e.preventDefault(); if (!e.repeat) click(); }
@@ -510,6 +603,7 @@ function mount(root, story, options = {}) {
     reached: (id, label) => nodes.has(id + "#" + label),
     progress: id => progress(CHAPTERS.find(f => f.id === id)),
     mark: (id, label, to) => mark(CHAPTERS.find(f => f.id === id), label, to),
+    gallery: () => PICS.map(p => ({ id: p.id, title: p.title, unlocked: isOpen(p) })),
     debug: { visit: ks => ks.forEach(k => nodes.add(k)), forget: () => nodes.clear() },   // 只给测试用
   };
 }

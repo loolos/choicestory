@@ -45,7 +45,7 @@
 @cg letters
 这是全屏图。显示的时候，立绘会自动藏起来。
 @cg off
-用 @cg off 关掉，立绘就回来了。
+用 @cg off 关掉，立绘就回来了。看过的图会收进标题页的“CG 鉴赏”。
 @goto picture
 
 # pic_anim

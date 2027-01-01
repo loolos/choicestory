@@ -31,6 +31,7 @@
 | `game.state()` | 当前状态：章节、节点、变量、画面 |
 | `game.reached(章节id, 节点)` | 到过没有 |
 | `game.progress(章节id)` | `[到过的节点数, 总数]` |
+| `game.gallery()` | 图库列表：`[{ id, title, unlocked }]` |
 | `game.mark(章节id, 所在节点, 去向节点)` | `fresh` / `half` / `done` |
 
 ## 数据
@@ -40,6 +41,7 @@ window.STORY = {
   id: "my-story", title: "…", sub: "…", player: "我", askName: true,
   speakers: { "小雨": { side: "right", sprite: "yu" } },
   files: { "bg/room": "assets/bg/room.svg" },     // 种类/名字 -> 路径
+  gallery: [{ id: "letter", title: "旧信", chapters: ["01"], frames: ["letter"], ms: 0 }],   // 可省略，省略就没有图库
   chapters: [{
     id: "01", title: "…", sub: "…", ver: "改动后要变的版本号",
     start: "节点名",
@@ -49,6 +51,8 @@ window.STORY = {
   }]
 };
 ```
+
+图库里的动画：`frames` 是各帧名字，`ms` 是每帧毫秒，`id` 是“第一帧~最后一帧”。加 `open: true` 表示不用解锁。
 
 没有变量时，`vars`、`clamp` 写 `{}`，`bars` 写 `[]`。
 
@@ -74,4 +78,4 @@ window.STORY = {
 
 ## 存储
 
-都在 `localStorage`，名字以 `story:故事id:` 开头：`saves` 存档、`slots` 和 `trail` 选择记录、`nodes` 到过的节点、`read` 已读文字、`ends` 结局、`opt` 设置、`name` 玩家名字。
+都在 `localStorage`，名字以 `story:故事id:` 开头：`saves` 存档、`slots` 和 `trail` 选择记录、`nodes` 到过的节点、`read` 已读文字、`ends` 结局、`cgs` 解锁的图、`opt` 设置、`name` 玩家名字。

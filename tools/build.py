@@ -134,6 +134,34 @@ def find(kind, name):
     for e in KINDS[kind]:
         if os.path.isfile(os.path.join(ROOT, "assets", kind, name + e)): return "assets/%s/%s%s" % (kind, name, e)
 
+def gallery(chapters, conf, files):
+    """收集剧本里出现过的全屏图和动画，按出现顺序排。设置写在 config.json 的 gallery 里"""
+    g = conf.pop("gallery", {})
+    if g is False: return []
+    for k in g:
+        if k not in ("titles", "hide", "extra", "unlockAll"): errs.append("config.json 的 gallery 里没有这个设置：" + k)
+    titles, hide, P, known = g.get("titles", {}), set(g.get("hide", [])), {}, set()
+    for F in chapters:
+        for ops in F["nodes"].values():
+            for o in ops:
+                if o[0] == "cg" and o[1]: i, name, fs, ms = o[1], o[1], [o[1]], 0
+                elif o[0] == "anim": i, name, fs, ms = o[1][0] + "~" + o[1][-1], re.sub(r"\d+$", "", o[1][0]) or o[1][0], o[1], o[2]
+                else: continue
+                known.add(name)
+                if name in hide or not all("cg/" + f in files for f in fs): continue
+                p = P.setdefault(i, {"id": i, "title": titles.get(name, name), "chapters": [], "frames": fs, "ms": ms})
+                if F["id"] not in p["chapters"]: p["chapters"].append(F["id"])
+    for name in g.get("extra", []):      # 剧本里没用到的图，例如设定稿，一开始就能看
+        known.add(name); f = find("cg", name)
+        if not f: errs.append("config.json 的 gallery.extra 缺图：assets/cg/" + name); continue
+        files["cg/" + name] = f
+        P.setdefault(name, {"id": name, "title": titles.get(name, name), "chapters": [], "frames": [name], "ms": 0})["open"] = True
+    for name in list(titles) + list(hide):
+        if name not in known: errs.append("config.json 的 gallery 提到了没用过的图：" + name)
+    if g.get("unlockAll"):
+        for p in P.values(): p["open"] = True
+    return list(P.values())
+
 def main():
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
     src, draft = os.path.join(ROOT, "story"), "--draft" in sys.argv
@@ -151,17 +179,18 @@ def main():
     ids = [F["id"] for F in chapters]
     if not chapters: errs.append("story 文件夹里没有 .txt")
     if len(set(ids)) < len(ids): errs.append("章节 id 重复：" + "、".join(ids))
+    pics = gallery(chapters, conf, files)
     miss = ["%s 缺素材：%s（%s）" % (w, k, " / ".join(KINDS[k.split("/")[1]])) for k, w in lack.items()]
     if not draft: errs.extend(miss)
     if errs:
         print("\n".join(errs)); print("共 %d 个错误，没有生成 data/story.js" % len(errs)); return 1
     if miss: print("\n".join(miss)); print("草稿模式：缺 %d 个素材，先不管" % len(miss))
-    data = {**conf, "chapters": chapters, "files": files}
+    data = {**conf, "chapters": chapters, "files": files, "gallery": pics}
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
     with open(os.path.join(ROOT, "data", "story.js"), "w", encoding="utf-8", newline="\n") as fp:
         fp.write("/* 由 tools/build.py 生成，不要手改 */\nwindow.STORY = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     for F in chapters:
         n = [o for ops in F["nodes"].values() for o in ops]
         print("%s %s：节点 %d，文字 %d 句，选项 %d 个，结局 %d 个" % (F["id"], F["title"], len(F["nodes"]), sum(o[0] == "say" for o in n), sum(len(o[2]) for o in n if o[0] == "menu"), len(F["ends"])))
-    print("素材 %d 个。OK" % len(files)); return 0
+    print("CG 图库 %d 项，素材 %d 个。OK" % (len(pics), len(files))); return 0
 if __name__ == "__main__": sys.exit(main())

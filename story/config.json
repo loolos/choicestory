@@ -7,5 +7,14 @@
   "speakers": {
     "我": { "side": "left", "sprite": "me" },
     "老周": { "side": "right", "sprite": "zhou" }
+  },
+  "gallery": {
+    "titles": {
+      "letters": "三十年的明信片",
+      "lamp_off": "熄灭的灯",
+      "lamp_on": "灯亮了",
+      "flicker": "闪烁的灯（动画）",
+      "wire": "松掉的电线"
+    }
   }
 }

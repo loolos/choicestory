@@ -61,6 +61,10 @@ def main():
             print("%s：走过 %d 个节点；%d / %d 个选项点过并退回检查；共点 %d 次；问题 %d 处" % (fid, len(all) - len(want), len(want & got), len(want), r["picks"], len(set(r["bad"]))))
             for e in sorted(set(r["bad"]))[:30]: print("  ✗", e)
             n += len(set(r["bad"]))
+        # 所有节点都走过之后，图库应该全部解锁；没解锁的图，就是剧本写了但玩家看不到的
+        pics = pg.evaluate("window.game.gallery()"); lock = [x["id"] for x in pics if not x["unlocked"]]
+        print("CG 图库：%d / %d 项能解锁" % (len(pics) - len(lock), len(pics)))
+        for x in lock: print("  ✗ 剧本写了但玩家看不到：%s（@cg / @anim 后面要有一句文字或选项）" % x); n += 1
         for e in sorted(set(err)): print("  ✗ 网页报错：", e); n += 1
         b.close()
     print("没通过" if n else "通过"); return n
