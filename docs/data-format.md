@@ -14,13 +14,15 @@
     saves: 6,            // 手动存档格数
     base: "",            // 素材路径前缀，例如 "https://example.com/story/"
     keyboard: true,      // 是否启用快捷键
+    playerName: null,    // 返回玩家名字的函数；不给就用标题页上的输入框
+    onClose: null,       // 给了就在标题页最上面显示“返回”，点了执行它；用来嵌进已有的网站
     locale: "zh-CN",     // 存档时间的格式，默认跟随浏览器
     text: { save: "Save", load: "Load" }   // 界面文字，全部项目见 StoryEngine.TEXT
   });
 </script>
 ```
 
-引擎会铺满整个窗口，一个页面放一个。
+引擎会铺满整个窗口，一个页面放一个。嵌进已有的网站时，先给容器加 `hidden`，要玩的时候去掉，并用 `onClose` 再藏起来。
 
 离线功能是另一个文件，接在后面：`StoryOffline.attach(game, { text: { … } })`。
 
@@ -30,6 +32,7 @@
 | `game.back()` | 退一句 |
 | `game.backToChoice()` | 退回上一个选择 |
 | `game.exit()` | 回标题页 |
+| `game.refresh()` | 重画标题页 |
 | `game.state()` | 当前状态：章节、节点、变量、画面 |
 | `game.reached(章节id, 节点)` | 到过没有 |
 | `game.progress(章节id)` | `[到过的节点数, 总数]` |

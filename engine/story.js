@@ -13,7 +13,7 @@ const TEXT = {
   back: "◀ 后退", backTip: "退回上一句（←）", prev: "⏪ 上个选择", prevTip: "退回上一个选择，重新选（↑）",
   redo: "↶ 重选", redoTip: "回到之前做过的任意一个选择",
   endBack: "◀ 退回上一个选择", endPick: "↶ 尝试其他分支", endAgain: "重玩本章", endExit: "返回标题",
-  close: "✕ 关闭", yourName: "你的名字", ending: "结局 · {0}",
+  close: "✕ 关闭", close2: "◀ 返回", yourName: "你的名字", ending: "结局 · {0}",
   endCount: "已发现 {0} / {1} 个结局，到过 {2} / {3} 个节点",
   resume: "↻ 继续", chapter: "▶ {0}", chapterInfo: "结局 {0}/{1} · 节点 {2}/{3}",
   toChoice: "↶ 回到之前的选择", toChoiceInfo: "{0} · 最近一次游玩的 {1} 个选择",
@@ -76,7 +76,8 @@ const PAGE = `
   <div class="se-panel-body"></div>
 </div></div>`;
 
-/* options：saves 手动存档格数（默认 6）；base 素材路径前缀；keyboard 是否用快捷键（默认 true）；text 界面文字 */
+/* options：playerName 返回玩家名字的函数；onClose 标题页上“返回”按钮的动作（嵌在别的网页里时用）；
+   saves 手动存档格数（默认 6）；base 素材路径前缀；keyboard 是否用快捷键（默认 true）；text 界面文字 */
 function mount(root, story, options = {}) {
   const CHAPTERS = story.chapters, BASE = options.base || "", SLOTS = options.saves || 6, AUTO = "auto";
   const words = Object.assign({}, TEXT, options.text);
@@ -164,7 +165,7 @@ function mount(root, story, options = {}) {
   });
   const fill = s => s.split("{name}").join(player());
 
-  const player = () => $("player").value.trim() || story.player || "";
+  const player = () => options.playerName ? options.playerName() || story.player || "" : $("player").value.trim() || story.player || "";
   const isPlayer = name => !!story.player && name === story.player;
 
   /* ---------- 声音 ---------- */
@@ -450,6 +451,7 @@ function mount(root, story, options = {}) {
   function home() {
     const b = $("home-list"), s = load(K.saves, {}), ends = load(K.ends, {}), trails = load(K.trail, {});
     b.innerHTML = "";
+    if (options.onClose) row(b, T("close2"), "", options.onClose);
     if (s[AUTO]) row(b, T("resume"), desc(s[AUTO]), () => restore(s[AUTO]));
     CHAPTERS.forEach(f => row(b, T("chapter", f.title), (f.sub ? f.sub + " · " : "") + T("chapterInfo", Object.keys(ends[f.id] || {}).length, Object.keys(f.ends).length, ...progress(f)), () => start(f)));
     CHAPTERS.forEach(f => {
@@ -603,6 +605,7 @@ function mount(root, story, options = {}) {
     reached: (id, label) => nodes.has(id + "#" + label),
     progress: id => progress(CHAPTERS.find(f => f.id === id)),
     mark: (id, label, to) => mark(CHAPTERS.find(f => f.id === id), label, to),
+    refresh: home,                                      // 重画标题页，例如玩家改了名字、导入了进度
     home: $("home").firstElementChild,                  // 标题页的卡片，可以往里加按钮
     gallery: () => PICS.map(p => ({ id: p.id, title: p.title, unlocked: isOpen(p) })),
     debug: { visit: ks => ks.forEach(k => nodes.add(k)), forget: () => nodes.clear() },   // 只给测试用

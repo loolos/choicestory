@@ -1,5 +1,5 @@
 {
-"version": "b3b4b35c",
+"version": "e10e1f38",
 "files": {
 "assets/audio/bell.wav": [
 "a2b04caf793a351b",
@@ -82,8 +82,8 @@
 12161
 ],
 "engine/story.js": [
-"9101599855b32e66",
-34477
+"066bc7fcab8c336e",
+34880
 ],
 "icons/icon-180.png": [
 "6d7e57d34d8871c0",
