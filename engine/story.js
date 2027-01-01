@@ -8,7 +8,7 @@ window.StoryEngine = (() => {
 /* 界面文字。mount 时用 options.text 覆盖，就能换成别的语言。{0} {1} 是会填进去的内容。 */
 const TEXT = {
   slow: "慢速", mid: "标准", fast: "快速", now: "立即", speed: "文字速度",
-  auto: "自动", skip: "跳过已读", log: "回看", hide: "看图", save: "存档", load: "读档", exit: "标题",
+  auto: "自动", autoSpeed: "自动播放速度", times: "{0}×", skip: "跳过已读", log: "回看", hide: "看图", save: "存档", load: "读档", exit: "标题",
   skipTip: "快进已读过的内容", hideTip: "隐藏界面看图（H），点画面恢复",
   back: "◀ 后退", backTip: "退回上一句（←）", prev: "⏪ 上个选择", prevTip: "退回上一个选择，重新选（↑）",
   redo: "↶ 重选", redoTip: "回到之前做过的任意一个选择",
@@ -42,7 +42,7 @@ const PAGE = `
   <header class="se-top">
     <span class="se-chapter"></span><div class="se-hud"></div><span class="se-space"></span>
     <select class="se-speed" data-label="speed"><option value="slow" data-t="slow"></option><option value="mid" data-t="mid"></option><option value="fast" data-t="fast"></option><option value="now" data-t="now"></option></select>
-    <button class="se-btn se-auto" data-t="auto"></button><button class="se-btn se-skip" data-t="skip" data-tip="skipTip"></button>
+    <button class="se-btn se-auto" data-t="auto"></button><select class="se-speed se-autospeed" data-label="autoSpeed" data-tip="autoSpeed" hidden></select><button class="se-btn se-skip" data-t="skip" data-tip="skipTip"></button>
     <button class="se-btn se-history" data-t="log"></button><button class="se-btn se-hide" data-t="hide" data-tip="hideTip"></button>
     <button class="se-btn se-save" data-t="save"></button><button class="se-btn se-load" data-t="load"></button><button class="se-btn se-exit" data-t="exit"></button>
   </header>
@@ -94,6 +94,7 @@ function mount(root, story, options = {}) {
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const clone = o => JSON.parse(JSON.stringify(o));
   const TYPE_MS = { slow: 45, mid: 26, fast: 12, now: 0 };
+  const RATES = [1, 1.5, 2, 3, 4, 6, 8];      // 自动播放的倍速，打字和停顿一起加快
 
   let F = null;            // 当前章节
   let st = null;           // 状态：{chapter,label,ip,vars,bg,bgm,left,right,cg,pan}
@@ -157,7 +158,9 @@ function mount(root, story, options = {}) {
     return "done";
   }
   const progress = f => { const all = Object.keys(f.nodes); return [all.filter(l => reached(f, l)).length, all.length]; };
-  const opt = Object.assign({ speed: "mid", auto: false, thumb: 200 }, load(K.opt, {}));
+  const opt = Object.assign({ speed: "mid", auto: false, rate: 1, thumb: 200 }, load(K.opt, {}));
+  if (!RATES.includes(opt.rate)) opt.rate = 1;
+  const rate = () => opt.auto ? opt.rate : 1;
 
   const test = (c, vars) => (c || []).every(([v, o, n]) => {
     const x = (vars || st.vars)[v];
@@ -279,16 +282,23 @@ function mount(root, story, options = {}) {
     if (skip) { $("text").textContent = full; typing = false; tType = setTimeout(next, 45); return; }
     const ms = TYPE_MS[opt.speed];
     if (!ms) { typing = true; return done(); }
-    let i = 0; typing = true;
+    // 按实际经过的时间算该显示几个字：高倍速时每个字不到 4 毫秒，浏览器的定时器跟不上，要一次出几个字
+    let i = 1, last = performance.now(); typing = true;
     (function tick() {
-      $("text").textContent = full.slice(0, ++i);
-      if (i < full.length) tType = setTimeout(tick, ms); else done();
+      const now = performance.now(); i += (now - last) * rate() / ms; last = now;
+      $("text").textContent = full.slice(0, Math.floor(i));
+      if (i < full.length) tType = setTimeout(tick, ms / rate()); else done();
     })();
   }
   function done() {
     clearTimeout(tType); typing = false;
     $("text").textContent = full; $("more").classList.add("on");
-    if (opt.auto) tAuto = setTimeout(next, 900 + full.length * 70);   // 句子越长停得越久
+    if (opt.auto) waitNext(900 + full.length * 70);   // 句子越长停得越久
+  }
+  let waitLeft = 0, waitFrom = 0, waitRate = 1;      // 还要停多久（按 1 倍速算）、从什么时候开始、当时的倍速
+  function waitNext(ms) {
+    clearTimeout(tAuto); waitLeft = ms; waitFrom = performance.now(); waitRate = rate();
+    tAuto = setTimeout(next, ms / waitRate);
   }
   function next() {
     if (menuOn || !open || !$("end").hidden) return;
@@ -553,6 +563,7 @@ function mount(root, story, options = {}) {
   /* ---------- 接线 ---------- */
   function syncOpt() {
     $("auto").classList.toggle("active", opt.auto);
+    $("autospeed").hidden = !opt.auto; $("autospeed").value = opt.rate;
     $("speed").value = opt.speed; store(K.opt, opt);
   }
   $("home-title").textContent = story.title || ""; $("home-sub").textContent = story.sub || "";
@@ -582,7 +593,12 @@ function mount(root, story, options = {}) {
     const ro = new ResizeObserver(() => { $("view").style.setProperty("--top", $("top").offsetHeight + "px"); edges(); });
     ro.observe($("top")); ro.observe($("menu")); ro.observe($("dlg"));
   }
-  $("auto").onclick = () => { opt.auto = !opt.auto; syncOpt(); clearTimeout(tAuto); if (opt.auto && !typing && !menuOn) tAuto = setTimeout(next, 700); };
+  $("auto").onclick = () => { opt.auto = !opt.auto; syncOpt(); clearTimeout(tAuto); if (opt.auto && !typing && !menuOn) waitNext(700); };
+  RATES.forEach(n => $("autospeed").append(new Option(T("times", n), n)));
+  $("autospeed").onchange = e => {      // 马上生效：正在停顿的这一句，剩下的时间按新倍速走完
+    opt.rate = +e.target.value; syncOpt();
+    if (!typing && !menuOn && !skip) waitNext(Math.max(0, waitLeft - (performance.now() - waitFrom) * waitRate));
+  };
   $("skip").onclick = () => { if (menuOn) return; setSkip(!skip); if (skip) { stopTimers(); next(); } };
   $("speed").onchange = e => { opt.speed = e.target.value; syncOpt(); };
   $("hide").onclick = () => $("view").classList.add("bare");
